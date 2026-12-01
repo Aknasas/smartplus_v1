@@ -250,7 +250,7 @@ export function useESP32BLE(onData: (data: ESP32SensorData) => void) {
           return;
         }
 
-        if (device?.name?.includes("SmartPlus_ESP32") && isMountedRef.current) {
+        if (device?.name?.includes("SmartHealth+") && isMountedRef.current) {
           log(`Found: ${device.name} (${device.id})`);
           setDevices((prev) =>
             prev.some((d) => d.id === device.id)

@@ -12,6 +12,7 @@ const anomalyRoutes = require('./routes/anomalies');
 const emergencyRoutes = require('./routes/emergency');
 const reminderRoutes = require('./routes/reminders');
 const targetRoutes = require('./routes/targets');
+const mlRoutes = require('./routes/ml');
 const systemRoutes = require('./routes/system');
 
 const app = express();
@@ -52,6 +53,7 @@ app.use('/api', anomalyRoutes);            // Anomalies routes
 app.use('/api', emergencyRoutes);          // Emergency contacts routes
 app.use('/api', reminderRoutes);           // Reminders routes
 app.use('/api', targetRoutes);             // Health targets routes
+app.use('/api/ml', mlRoutes);              // ML proxy routes
 app.use('/', systemRoutes);                // System routes (health, test-db, etc.)
 
 // Log all registered routes for debugging

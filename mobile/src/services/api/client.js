@@ -1,30 +1,31 @@
 // mobile/src/services/api/client.js
 import axios from 'axios';
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_BASE_URL_OVERRIDE, API_PORT } from '../../config/api';
 
 // ==================== CONFIGURATION ====================
+const getMetroHost = () => {
+  const sourceCode = NativeModules.SourceCode;
+  const scriptURL = sourceCode?.scriptURL || sourceCode?.getConstants?.().scriptURL;
+  const match = scriptURL?.match(/^https?:\/\/([^/:?#]+)/i);
+  return match?.[1] || null;
+};
+
 const getBaseURL = () => {
-  // For production
-  if (!__DEV__) {
-    return 'http://192.168.8.103:4100';
+  const override = API_BASE_URL_OVERRIDE.trim();
+  if (override) {
+    return override.replace(/\/$/, '');
   }
 
-  // For development - handle different platforms
-  if (Platform.OS === 'android') {
-
-    return 'http://192.168.8.103:4100';
-  } else if (Platform.OS === 'ios') {
-
-    return 'http://localhost:4100';
-  } else {
-
-    return 'http://localhost:4100';
-  }
+  const metroHost = getMetroHost();
+  const host = metroHost || 'localhost';
+  return `http://${host}:${API_PORT}`;
 };
 
 export const API_BASE_URL = getBaseURL();
 console.log('📱 Platform:', Platform.OS);
+console.log('📡 Metro host:', getMetroHost() || 'unavailable');
 console.log('🔌 API Base URL:', API_BASE_URL);
 
 // ==================== AXIOS INSTANCE ====================

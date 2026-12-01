@@ -1,5 +1,11 @@
 // HealthMonitoringScreen.tsx - WITH ALL DATA SENT TOGETHER
-import React, { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import React, {
+  useMemo,
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+} from 'react';
 import {
   View,
   Text,
@@ -10,17 +16,22 @@ import {
   Dimensions,
   ActivityIndicator,
   Alert,
-} from "react-native";
-import { LineChart } from "react-native-chart-kit";
-import Svg, { Circle } from "react-native-svg";
+} from 'react-native';
+import { LineChart } from 'react-native-chart-kit';
+import Svg, { Circle } from 'react-native-svg';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// IMPORT CORRECTIONS: Use named imports from the services
-import { addMetric, getMetrics, getAnomalies } from "../services";
-import useESP32BLE, { ESP32SensorData, BLEDeviceInfo } from "../hooks/useESP32BLE";
 
-const screenWidth = Dimensions.get("window").width;
+import { addMetric, getMetrics, getAnomalies } from '../services';
+
+import { handleIncomingReading } from '../services/AnomalyIntegrationExample';
+import useESP32BLE, {
+  ESP32SensorData,
+  BLEDeviceInfo,
+} from '../hooks/useESP32BLE';
+
+const screenWidth = Dimensions.get('window').width;
 
 // ---------- Types ---------- //
 interface MetricData {
@@ -33,10 +44,10 @@ interface MetricData {
 }
 
 interface RealTimeHealthMap {
-  "heartRate": MetricData;
-  "Blood Oxygen": MetricData;
-  "Body Temperature": MetricData;
-  "Physical Activity": MetricData;
+  heartRate: MetricData;
+  'Blood Oxygen': MetricData;
+  'Body Temperature': MetricData;
+  'Physical Activity': MetricData;
 }
 
 interface UserInfo {
@@ -103,11 +114,13 @@ const GaugeCard = ({
   const percent = isEmpty ? 0 : (normalized - min) / (max - min || 1);
   const strokeDashoffset = circumference * (1 - percent);
 
-  let color = isEmpty ? "#ccc" : "#76c7c0";
+  let color = isEmpty ? '#ccc' : '#76c7c0';
   if (!isEmpty) {
-    if (title === "Heart Rate" && (value < 60 || value > 100)) color = "#e53935";
-    if (title === "SpO₂" && value < 95) color = "#e53935";
-    if (title === "Temperature" && (value < 36 || value > 38)) color = "#e53935";
+    if (title === 'Heart Rate' && (value < 60 || value > 100))
+      color = '#e53935';
+    if (title === 'SpO₂' && value < 95) color = '#e53935';
+    if (title === 'Temperature' && (value < 36 || value > 38))
+      color = '#e53935';
   }
 
   return (
@@ -137,7 +150,11 @@ const GaugeCard = ({
         />
       </Svg>
       <Text style={gaugeStyles.value}>
-        {isEmpty ? "--" : (isNaN(value) ? "--" : value.toFixed(title === "Temperature" ? 1 : 0))}
+        {isEmpty
+          ? '--'
+          : isNaN(value)
+          ? '--'
+          : value.toFixed(title === 'Temperature' ? 1 : 0)}
         <Text style={gaugeStyles.unit}>{unit}</Text>
       </Text>
     </View>
@@ -167,60 +184,64 @@ const HealthMonitoringScreen: React.FC = () => {
     spo2: [],
     temperature: [],
     activity: [],
-    timestamps: []
+    timestamps: [],
   });
 
   // Simple alert states (just for showing immediate warnings)
   const [heartRateAlert, setHeartRateAlert] = useState<SimpleAlertState>({
     isActive: false,
-    message: ''
+    message: '',
   });
   const [spo2Alert, setSpo2Alert] = useState<SimpleAlertState>({
     isActive: false,
-    message: ''
+    message: '',
   });
   const [temperatureAlert, setTemperatureAlert] = useState<SimpleAlertState>({
     isActive: false,
-    message: ''
+    message: '',
   });
 
   // Use ref to track if component is mounted
   const isMounted = useRef(true);
 
   // Store raw acceleration data
-  const [accelerationData, setAccelerationData] = useState<{x: number, y: number, z: number} | null>(null);
+  const [accelerationData, setAccelerationData] = useState<{
+    x: number;
+    y: number;
+    z: number;
+  } | null>(null);
 
   const [realTimeData, setRealTimeData] = useState<RealTimeHealthMap>({
-    "heartRate": {
-      current: "-- bpm",
+    heartRate: {
+      current: '-- bpm',
       pastWeek: [],
-      anomalyCheck: (d) => d.some((v) => v < 60 || v > 100),
-      unit: "bpm",
-      metric_type: "heart_rate",
+      anomalyCheck: d => d.some(v => v < 60 || v > 100),
+      unit: 'bpm',
+      metric_type: 'heart_rate',
       timestamps: [],
     },
-    "Blood Oxygen": {
-      current: "--%",
+    'Blood Oxygen': {
+      current: '--%',
       pastWeek: [],
-      anomalyCheck: (d) => d.some((v) => v < 95),
-      unit: "%",
-      metric_type: "spo2",
+      anomalyCheck: d => d.some(v => v < 95),
+      unit: '%',
+      metric_type: 'spo2',
       timestamps: [],
     },
-    "Body Temperature": {
-      current: "--°C",
+    'Body Temperature': {
+      current: '--°C',
       pastWeek: [],
-      anomalyCheck: (d) => d.some((v) => v < 36 || v > 38),
-      unit: "°C",
-      metric_type: "temperature",
+      anomalyCheck: d => d.some(v => v < 36 || v > 38),
+      unit: '°C',
+      metric_type: 'temperature',
       timestamps: [],
     },
-    "Physical Activity": {
-      current: "Inactive",
+    'Physical Activity': {
+      current: 'Inactive',
       pastWeek: [],
-      anomalyCheck: (d) => d.some((v) => v < 20),
-      unit: "g",
-      metric_type: "activity",
+      anomalyCheck: d => d.some(v => v < 20),
+      unit: 'g',
+      metric_type: 'activity',
       timestamps: [],
     },
   });
@@ -272,7 +293,7 @@ const HealthMonitoringScreen: React.FC = () => {
           setDisconnectError(null);
         }
       };
-    }, [])
+    }, []),
   );
 
   // Force update function for gauges
@@ -284,7 +305,8 @@ const HealthMonitoringScreen: React.FC = () => {
   const loadCurrentUser = async () => {
     try {
       const userId = await AsyncStorage.getItem('@health_app_user_id');
-      const patientId = await AsyncStorage.getItem('@health_app_patient_id') || userId;
+      const patientId =
+        (await AsyncStorage.getItem('@health_app_patient_id')) || userId;
       const username = await AsyncStorage.getItem('@health_app_username');
       const fullname = await AsyncStorage.getItem('@health_app_fullname');
       const role = await AsyncStorage.getItem('@health_app_user_role');
@@ -300,11 +322,9 @@ const HealthMonitoringScreen: React.FC = () => {
         console.log('✅ Current user loaded:', { userId, patientId });
       } else {
         console.log('❌ No user logged in');
-        Alert.alert(
-          'Not Logged In',
-          'Please log in to view health data',
-          [{ text: 'OK', onPress: () => navigation.navigate('Login' as never) }]
-        );
+        Alert.alert('Not Logged In', 'Please log in to view health data', [
+          { text: 'OK', onPress: () => navigation.navigate('Login' as never) },
+        ]);
       }
     } catch (error) {
       console.error('Error loading user:', error);
@@ -323,51 +343,51 @@ const HealthMonitoringScreen: React.FC = () => {
       const heartRateData = await getMetrics(currentUser.patientId, {
         metric_type: 'heart_rate',
         limit: 20,
-        days: 7
+        days: 7,
       });
 
       // Load last 20 SpO2 readings
       const spo2Data = await getMetrics(currentUser.patientId, {
         metric_type: 'spo2',
         limit: 20,
-        days: 7
+        days: 7,
       });
 
       // Load last 20 temperature readings
       const tempData = await getMetrics(currentUser.patientId, {
         metric_type: 'temperature',
         limit: 20,
-        days: 7
+        days: 7,
       });
 
       // Load anomalies
       const anomalies = await getAnomalies(currentUser.patientId, {
         limit: 10,
-        resolved: false
+        resolved: false,
       });
 
       console.log('📊 Historical data loaded:', {
         heartRate: heartRateData.metrics?.length || 0,
         spo2: spo2Data.metrics?.length || 0,
         temp: tempData.metrics?.length || 0,
-        anomalies: anomalies.anomalies?.length || 0
+        anomalies: anomalies.anomalies?.length || 0,
       });
 
       // Update realTimeData with historical values
       setRealTimeData(prev => ({
         ...prev,
-        "heartRate": {
-          ...prev["heartRate"],
+        heartRate: {
+          ...prev['heartRate'],
           pastWeek: heartRateData.metrics?.map((m: any) => m.value) || [],
           timestamps: heartRateData.metrics?.map((m: any) => m.time) || [],
         },
-        "Blood Oxygen": {
-          ...prev["Blood Oxygen"],
+        'Blood Oxygen': {
+          ...prev['Blood Oxygen'],
           pastWeek: spo2Data.metrics?.map((m: any) => m.value) || [],
           timestamps: spo2Data.metrics?.map((m: any) => m.time) || [],
         },
-        "Body Temperature": {
-          ...prev["Body Temperature"],
+        'Body Temperature': {
+          ...prev['Body Temperature'],
           pastWeek: tempData.metrics?.map((m: any) => m.value) || [],
           timestamps: tempData.metrics?.map((m: any) => m.time) || [],
         },
@@ -375,7 +395,6 @@ const HealthMonitoringScreen: React.FC = () => {
 
       setHistoricalData({ heartRateData, spo2Data, tempData, anomalies });
       forceGaugeUpdate();
-
     } catch (error) {
       console.error('Error loading historical data:', error);
     } finally {
@@ -385,43 +404,51 @@ const HealthMonitoringScreen: React.FC = () => {
 
   // Gauges values - fixed with proper dependencies
   const heartRateValue = useMemo(() => {
-    const val = parseFloat(realTimeData["heartRate"].current);
+    const val = parseFloat(realTimeData['heartRate'].current);
     return isNaN(val) ? 0 : val;
-  }, [realTimeData["heartRate"].current, updateCounter]);
+  }, [realTimeData['heartRate'].current, updateCounter]);
 
   const spo2Value = useMemo(() => {
-    const val = parseFloat(realTimeData["Blood Oxygen"].current);
+    const val = parseFloat(realTimeData['Blood Oxygen'].current);
     return isNaN(val) ? 0 : val;
-  }, [realTimeData["Blood Oxygen"].current, updateCounter]);
+  }, [realTimeData['Blood Oxygen'].current, updateCounter]);
 
   const tempValue = useMemo(() => {
-    const val = parseFloat(realTimeData["Body Temperature"].current);
+    const val = parseFloat(realTimeData['Body Temperature'].current);
     return isNaN(val) ? 0 : val;
-  }, [realTimeData["Body Temperature"].current, updateCounter]);
+  }, [realTimeData['Body Temperature'].current, updateCounter]);
 
   const isHeartRateEmpty = useMemo(() => {
-    return realTimeData["heartRate"].current.includes("--") ||
-           realTimeData["heartRate"].current === "0 bpm";
-  }, [realTimeData["heartRate"].current, updateCounter]);
+    return (
+      realTimeData['heartRate'].current.includes('--') ||
+      realTimeData['heartRate'].current === '0 bpm'
+    );
+  }, [realTimeData['heartRate'].current, updateCounter]);
 
   const isSpO2Empty = useMemo(() => {
-    return realTimeData["Blood Oxygen"].current.includes("--") ||
-           realTimeData["Blood Oxygen"].current === "0%";
-  }, [realTimeData["Blood Oxygen"].current, updateCounter]);
+    return (
+      realTimeData['Blood Oxygen'].current.includes('--') ||
+      realTimeData['Blood Oxygen'].current === '0%'
+    );
+  }, [realTimeData['Blood Oxygen'].current, updateCounter]);
 
   const isTempEmpty = useMemo(() => {
-    return realTimeData["Body Temperature"].current.includes("--") ||
-           realTimeData["Body Temperature"].current === "0°C";
-  }, [realTimeData["Body Temperature"].current, updateCounter]);
+    return (
+      realTimeData['Body Temperature'].current.includes('--') ||
+      realTimeData['Body Temperature'].current === '0°C'
+    );
+  }, [realTimeData['Body Temperature'].current, updateCounter]);
 
   // Helper: push numeric value into pastWeek with max length
-  const pushToPastWeek = (arr: number[], v: number, max = 20) =>
-    [...arr.slice(-max + 1), v];
+  const pushToPastWeek = (arr: number[], v: number, max = 20) => [
+    ...arr.slice(-max + 1),
+    v,
+  ];
 
   // Safe state update function
   const safeSetState = <T,>(
     setter: React.Dispatch<React.SetStateAction<T>> | undefined,
-    value: T
+    value: T,
   ) => {
     if (isMounted.current && typeof setter === 'function') {
       setter(value);
@@ -437,7 +464,7 @@ const HealthMonitoringScreen: React.FC = () => {
 
   // Check if value is anomaly
   const isAnomaly = (metricType: string, value: number): boolean => {
-    switch(metricType) {
+    switch (metricType) {
       case 'heart_rate':
         return value < 50 || value > 120;
       case 'spo2':
@@ -450,161 +477,177 @@ const HealthMonitoringScreen: React.FC = () => {
   };
 
   // Improved finger detection
-  const isFingerPresent = useCallback((data: ESP32SensorData, hr: number, spo2: number): boolean => {
-    // 1. If explicitly provided, use that
-    if (data.fingerDetected !== undefined) {
-      if (typeof data.fingerDetected === 'boolean') return data.fingerDetected;
-      if (typeof data.fingerDetected === 'number') return data.fingerDetected === 1;
-      if (typeof data.fingerDetected === 'string') {
-        return data.fingerDetected === '1' ||
-               data.fingerDetected.toLowerCase() === 'true';
+  const isFingerPresent = useCallback(
+    (data: ESP32SensorData, hr: number, spo2: number): boolean => {
+      // 1. If explicitly provided, use that
+      if (data.fingerDetected !== undefined) {
+        if (typeof data.fingerDetected === 'boolean')
+          return data.fingerDetected;
+        if (typeof data.fingerDetected === 'number')
+          return data.fingerDetected === 1;
+        if (typeof data.fingerDetected === 'string') {
+          return (
+            data.fingerDetected === '1' ||
+            data.fingerDetected.toLowerCase() === 'true'
+          );
+        }
       }
-    }
 
-    // 2. If we're getting plausible vital signs, assume finger is present
-    const hasPlausibleHeartRate = !Number.isNaN(hr) && hr > 40 && hr < 150;
-    const hasPlausibleSpO2 = !Number.isNaN(spo2) && spo2 > 85 && spo2 <= 100;
+      // 2. If we're getting plausible vital signs, assume finger is present
+      const hasPlausibleHeartRate = !Number.isNaN(hr) && hr > 40 && hr < 150;
+      const hasPlausibleSpO2 = !Number.isNaN(spo2) && spo2 > 85 && spo2 <= 100;
 
-    if (hasPlausibleHeartRate || hasPlausibleSpO2) {
-      return true;
-    }
+      if (hasPlausibleHeartRate || hasPlausibleSpO2) {
+        return true;
+      }
 
-    // 3. Default to false if no evidence
-    return false;
-  }, []);
+      // 3. Default to false if no evidence
+      return false;
+    },
+    [],
+  );
 
   // Helper to convert activity status to numeric value
   const getActivityStatusValue = (status: string): number => {
-    switch(status) {
-      case 'Running': return 3;
-      case 'Walking': return 2;
-      case 'Light Activity': return 1;
-      default: return 0;
+    switch (status) {
+      case 'Running':
+        return 3;
+      case 'Walking':
+        return 2;
+      case 'Light Activity':
+        return 1;
+      default:
+        return 0;
     }
   };
 
   // Save all metrics to database at once
-  const saveAllMetricsToDB = useCallback(async (
-    hr: number,
-    spo2: number,
-    bt: number,
-    activityIntensity: number,
-    activityStatus: string,
-    fingerPresent: boolean,
-    steps: number,
-    calories: number
-  ) => {
-    if (!currentUser?.patientId) {
-      console.log('❌ No patient ID, cannot save metrics');
-      return;
-    }
-
-    try {
-      // Create a batch of metrics to save
-      const timestamp = new Date().toISOString();
-      const metricsToSave = [];
-
-      // Always save heart rate if valid
-      if (!Number.isNaN(hr) && hr > 0) {
-        metricsToSave.push({
-          patient_id: currentUser.patientId,
-          metric_type: 'heart_rate',
-          value: hr,
-          unit: 'bpm',
-          finger_detected: fingerPresent,
-          device_id: deviceName || 'ESP32_BLE',
-          timestamp
-        });
+  const saveAllMetricsToDB = useCallback(
+    async (
+      hr: number,
+      spo2: number,
+      bt: number,
+      activityIntensity: number,
+      activityStatus: string,
+      fingerPresent: boolean,
+      steps: number,
+      calories: number,
+    ) => {
+      if (!currentUser?.patientId) {
+        console.log('❌ No patient ID, cannot save metrics');
+        return;
       }
 
-      // Always save SpO2 if valid
-      if (!Number.isNaN(spo2) && spo2 > 0) {
-        metricsToSave.push({
-          patient_id: currentUser.patientId,
-          metric_type: 'spo2',
-          value: spo2,
-          unit: '%',
-          finger_detected: fingerPresent,
-          device_id: deviceName || 'ESP32_BLE',
-          timestamp
-        });
+      try {
+        // Create a batch of metrics to save
+        const timestamp = new Date().toISOString();
+        const metricsToSave = [];
+
+        // Always save heart rate if valid
+        if (!Number.isNaN(hr) && hr > 0) {
+          metricsToSave.push({
+            patient_id: currentUser.patientId,
+            metric_type: 'heart_rate',
+            value: hr,
+            unit: 'bpm',
+            finger_detected: fingerPresent,
+            device_id: deviceName || 'ESP32_BLE',
+            timestamp,
+          });
+        }
+
+        // Always save SpO2 if valid
+        if (!Number.isNaN(spo2) && spo2 > 0) {
+          metricsToSave.push({
+            patient_id: currentUser.patientId,
+            metric_type: 'spo2',
+            value: spo2,
+            unit: '%',
+            finger_detected: fingerPresent,
+            device_id: deviceName || 'ESP32_BLE',
+            timestamp,
+          });
+        }
+
+        // Always save temperature if valid
+        if (!Number.isNaN(bt) && bt > 0) {
+          metricsToSave.push({
+            patient_id: currentUser.patientId,
+            metric_type: 'temperature',
+            value: bt,
+            unit: '°C',
+            finger_detected: fingerPresent,
+            device_id: deviceName || 'ESP32_BLE',
+            timestamp,
+          });
+        }
+
+        // Save activity data
+        if (activityIntensity > 0) {
+          metricsToSave.push({
+            patient_id: currentUser.patientId,
+            metric_type: 'activity_intensity',
+            value: Math.round(activityIntensity * 100) / 100,
+            unit: 'g',
+            finger_detected: fingerPresent,
+            device_id: deviceName || 'ESP32_BLE',
+            timestamp,
+          });
+
+          metricsToSave.push({
+            patient_id: currentUser.patientId,
+            metric_type: 'activity_status',
+            value: getActivityStatusValue(activityStatus),
+            unit: 'status',
+            finger_detected: fingerPresent,
+            device_id: deviceName,
+            timestamp,
+          });
+        }
+
+        // Save steps and calories occasionally
+        if (steps > 0 && steps % 10 === 0) {
+          metricsToSave.push({
+            patient_id: currentUser.patientId,
+            metric_type: 'steps',
+            value: steps,
+            unit: 'steps',
+            finger_detected: fingerPresent,
+            device_id: deviceName || 'ESP32_BLE',
+            timestamp,
+          });
+        }
+
+        if (calories > 0) {
+          metricsToSave.push({
+            patient_id: currentUser.patientId,
+            metric_type: 'calories',
+            value: Math.round(calories * 10) / 10,
+            unit: 'kcal',
+            finger_detected: fingerPresent,
+            device_id: deviceName || 'ESP32_BLE',
+            timestamp,
+          });
+        }
+
+        // Save all metrics in parallel
+        if (metricsToSave.length > 0) {
+          console.log(
+            ` Saving ${metricsToSave.length} metrics to DB:`,
+            metricsToSave.map(m => `${m.metric_type}: ${m.value}`).join(', '),
+          );
+
+          // Save each metric individually (your API might not support batch)
+          await Promise.all(metricsToSave.map(metric => addMetric(metric)));
+
+          console.log(' All metrics saved successfully');
+        }
+      } catch (error) {
+        console.error(' Error saving metrics to DB:', error);
       }
-
-      // Always save temperature if valid
-      if (!Number.isNaN(bt) && bt > 0) {
-        metricsToSave.push({
-          patient_id: currentUser.patientId,
-          metric_type: 'temperature',
-          value: bt,
-          unit: '°C',
-          finger_detected: fingerPresent,
-          device_id: deviceName || 'ESP32_BLE',
-          timestamp
-        });
-      }
-
-      // Save activity data
-      if (activityIntensity > 0) {
-        metricsToSave.push({
-          patient_id: currentUser.patientId,
-          metric_type: 'activity_intensity',
-          value: Math.round(activityIntensity * 100) / 100,
-          unit: 'g',
-          finger_detected: fingerPresent,
-          device_id: deviceName || 'ESP32_BLE',
-          timestamp
-        });
-
-        metricsToSave.push({
-          patient_id: currentUser.patientId,
-          metric_type: 'activity_status',
-          value: getActivityStatusValue(activityStatus),
-          unit: 'status',
-          finger_detected: fingerPresent,
-          device_id: deviceName || 'ESP32_BLE',
-          timestamp
-        });
-      }
-
-      // Save steps and calories occasionally
-      if (steps > 0 && steps % 10 === 0) {
-        metricsToSave.push({
-          patient_id: currentUser.patientId,
-          metric_type: 'steps',
-          value: steps,
-          unit: 'steps',
-          finger_detected: fingerPresent,
-          device_id: deviceName || 'ESP32_BLE',
-          timestamp
-        });
-      }
-
-      if (calories > 0) {
-        metricsToSave.push({
-          patient_id: currentUser.patientId,
-          metric_type: 'calories',
-          value: Math.round(calories * 10) / 10,
-          unit: 'kcal',
-          finger_detected: fingerPresent,
-          device_id: deviceName || 'ESP32_BLE',
-          timestamp
-        });
-      }
-
-      // Save all metrics in parallel
-      if (metricsToSave.length > 0) {
-        console.log(` Saving ${metricsToSave.length} metrics to DB:`,
-          metricsToSave.map(m => `${m.metric_type}: ${m.value}`).join(', '));
-
-        // Save each metric individually (your API might not support batch)
-        await Promise.all(metricsToSave.map(metric => addMetric(metric)));
-
-        console.log(' All metrics saved successfully');
-      }
-    } catch (error) {
-      console.error(' Error saving metrics to DB:', error);
-    }
-  }, [currentUser, deviceName]);
+    },
+    [currentUser, deviceName],
+  );
 
   // Process and save 2-minute average data
   const processAndSaveAverageData = useCallback(() => {
@@ -624,7 +667,7 @@ const HealthMonitoringScreen: React.FC = () => {
         spo2: avgSpo2.toFixed(1),
         temperature: avgTemperature.toFixed(1),
         activity: avgActivity.toFixed(2),
-        samples: buffer.heartRate.length
+        samples: buffer.heartRate.length,
       });
 
       // Save averages to database
@@ -639,7 +682,7 @@ const HealthMonitoringScreen: React.FC = () => {
           unit: 'bpm',
           finger_detected: true,
           device_id: deviceName || 'ESP32_BLE',
-          timestamp
+          timestamp,
         });
       }
 
@@ -651,7 +694,7 @@ const HealthMonitoringScreen: React.FC = () => {
           unit: '%',
           finger_detected: true,
           device_id: deviceName || 'ESP32_BLE',
-          timestamp
+          timestamp,
         });
       }
 
@@ -663,7 +706,7 @@ const HealthMonitoringScreen: React.FC = () => {
           unit: '°C',
           finger_detected: true,
           device_id: deviceName || 'ESP32_BLE',
-          timestamp
+          timestamp,
         });
       }
 
@@ -675,7 +718,7 @@ const HealthMonitoringScreen: React.FC = () => {
           unit: 'g',
           finger_detected: true,
           device_id: deviceName || 'ESP32_BLE',
-          timestamp
+          timestamp,
         });
       }
 
@@ -692,45 +735,50 @@ const HealthMonitoringScreen: React.FC = () => {
         spo2: [],
         temperature: [],
         activity: [],
-        timestamps: []
+        timestamps: [],
       };
     });
   }, [currentUser, deviceName]);
 
   // Add data to buffer and check if 2 minutes have passed
-  const addToBuffer = useCallback((
-    type: 'heartRate' | 'spo2' | 'temperature' | 'activity',
-    value: number
-  ) => {
-    if (value <= 0 || isNaN(value)) return;
+  const addToBuffer = useCallback(
+    (
+      type: 'heartRate' | 'spo2' | 'temperature' | 'activity',
+      value: number,
+    ) => {
+      if (value <= 0 || isNaN(value)) return;
 
-    setDataBuffer(prev => {
-      const now = new Date();
-      const updated = { ...prev };
+      setDataBuffer(prev => {
+        const now = new Date();
+        const updated = { ...prev };
 
-      // Add data to appropriate array
-      updated[type] = [...prev[type], value];
-      updated.timestamps = [...prev.timestamps, now];
+        // Add data to appropriate array
+        updated[type] = [...prev[type], value];
+        updated.timestamps = [...prev.timestamps, now];
 
-      // Check if we have 2 minutes of data
-      if (updated.timestamps.length > 0) {
-        const firstTimestamp = updated.timestamps[0];
-        const timeDiff = (now.getTime() - firstTimestamp.getTime()) / 1000; // in seconds
+        // Check if we have 2 minutes of data
+        if (updated.timestamps.length > 0) {
+          const firstTimestamp = updated.timestamps[0];
+          const timeDiff = (now.getTime() - firstTimestamp.getTime()) / 1000; // in seconds
 
-        if (timeDiff >= 120) { // 2 minutes = 120 seconds
-          setTimeout(() => processAndSaveAverageData(), 0);
+          if (timeDiff >= 120) {
+            // 2 minutes = 120 seconds
+            setTimeout(() => processAndSaveAverageData(), 0);
+          }
         }
-      }
 
-      // Limit buffer size to prevent memory issues
-      if (updated[type].length > 300) { // 5 minutes worth
-        updated[type] = updated[type].slice(-240);
-        updated.timestamps = updated.timestamps.slice(-240);
-      }
+        // Limit buffer size to prevent memory issues
+        if (updated[type].length > 300) {
+          // 5 minutes worth
+          updated[type] = updated[type].slice(-240);
+          updated.timestamps = updated.timestamps.slice(-240);
+        }
 
-      return updated;
-    });
-  }, [processAndSaveAverageData]);
+        return updated;
+      });
+    },
+    [processAndSaveAverageData],
+  );
 
   // Simple function to check and show immediate alerts (no persistence)
   const checkAndShowAlert = (
@@ -738,14 +786,14 @@ const HealthMonitoringScreen: React.FC = () => {
     metricType: string,
     thresholdCheck: (val: number) => boolean,
     alertMessage: string,
-    setAlertState: React.Dispatch<React.SetStateAction<SimpleAlertState>>
+    setAlertState: React.Dispatch<React.SetStateAction<SimpleAlertState>>,
   ) => {
     const isAbnormal = thresholdCheck(value);
 
     if (isAbnormal) {
       setAlertState({
         isActive: true,
-        message: alertMessage
+        message: alertMessage,
       });
 
       // Auto-hide alert after 5 seconds
@@ -753,7 +801,7 @@ const HealthMonitoringScreen: React.FC = () => {
         if (isMounted.current) {
           setAlertState({
             isActive: false,
-            message: ''
+            message: '',
           });
         }
       }, 5000);
@@ -763,19 +811,21 @@ const HealthMonitoringScreen: React.FC = () => {
   // Specific threshold check functions
   const isHeartRateAbnormal = (value: number) => value < 50 || value > 120;
   const isSpo2Abnormal = (value: number) => value < 95;
-  const isTemperatureAbnormal = (value: number) => value < 36 || value > 38;
+  const isTemperatureAbnormal = (value: number) => value < 35 || value > 39;
 
   // Update state from BLE data and save to DB
   function updateHealthData(data: ESP32SensorData) {
     if (!isMounted.current) return;
 
-    console.log("RECEIVED BLE DATA:", JSON.stringify(data));
+    console.log('RECEIVED BLE DATA:', JSON.stringify(data));
 
     // Defensive parsing
-    const hr = Number.isFinite(Number(data.heartRate)) ? Number(data.heartRate) : NaN;
+    const hr = Number.isFinite(Number(data.heartRate))
+      ? Number(data.heartRate)
+      : NaN;
     const spo2 = Number.isFinite(Number(data.spo2)) ? Number(data.spo2) : NaN;
-    const bt = Number.isFinite(Number(data.bodyTemperature))
-      ? Number(data.bodyTemperature)
+    const bt = Number.isFinite(Number(data.ambientTemperature))
+      ? Number(data.ambientTemperature)
       : NaN;
 
     // Determine if finger is present
@@ -783,10 +833,10 @@ const HealthMonitoringScreen: React.FC = () => {
 
     // ========== ACCELERATION DATA ==========
     let activityIntensity = 0;
-    let activityStatus = "Inactive";
+    let activityStatus = 'Inactive';
 
     if (data.acceleration) {
-      console.log("ACCELERATION DATA RECEIVED:", data.acceleration);
+      console.log('ACCELERATION DATA RECEIVED:', data.acceleration);
       safeSetState(setAccelerationData, data.acceleration);
 
       const { x, y, z } = data.acceleration;
@@ -796,31 +846,34 @@ const HealthMonitoringScreen: React.FC = () => {
       processAcceleration(activityIntensity, x, y, z);
 
       // Determine activity status
-      if (activityIntensity > 2.0) activityStatus = "Running";
-      else if (activityIntensity > 1.2) activityStatus = "Walking";
-      else if (activityIntensity > 0.1) activityStatus = "Light Activity";
-      else activityStatus = "Inactive";
+      if (activityIntensity > 2.0) activityStatus = 'Running';
+      else if (activityIntensity > 1.2) activityStatus = 'Walking';
+      else if (activityIntensity > 0.1) activityStatus = 'Light Activity';
+      else activityStatus = 'Inactive';
 
       // Add to buffer for 2-minute aggregation
       addToBuffer('activity', activityIntensity);
 
       // Update UI
-      safeSetState(setRealTimeData, (prev) => {
+      safeSetState(setRealTimeData, prev => {
         if (!isMounted.current) return prev;
         return {
           ...prev,
-          "Physical Activity": {
-            ...prev["Physical Activity"],
+          'Physical Activity': {
+            ...prev['Physical Activity'],
             current: activityStatus,
-            pastWeek: pushToPastWeek(prev["Physical Activity"].pastWeek, activityIntensity),
-          }
+            pastWeek: pushToPastWeek(
+              prev['Physical Activity'].pastWeek,
+              activityIntensity,
+            ),
+          },
         };
       });
     }
 
     let shouldUpdateGauges = false;
 
-    safeSetState(setRealTimeData, (prev) => {
+    safeSetState(setRealTimeData, prev => {
       if (!isMounted.current) return prev;
 
       const updated = { ...prev };
@@ -828,11 +881,11 @@ const HealthMonitoringScreen: React.FC = () => {
       // Heart Rate
       if (!Number.isNaN(hr) && hr > 0) {
         const newValue = `${hr} bpm`;
-        if (updated["heartRate"].current !== newValue) {
-          updated["heartRate"] = {
-            ...prev["heartRate"],
+        if (updated['heartRate'].current !== newValue) {
+          updated['heartRate'] = {
+            ...prev['heartRate'],
             current: newValue,
-            pastWeek: pushToPastWeek(prev["heartRate"].pastWeek, hr),
+            pastWeek: pushToPastWeek(prev['heartRate'].pastWeek, hr),
           };
           shouldUpdateGauges = true;
 
@@ -846,15 +899,15 @@ const HealthMonitoringScreen: React.FC = () => {
               'heart_rate',
               isHeartRateAbnormal,
               `⚠️ Abnormal heart rate: ${hr} bpm`,
-              setHeartRateAlert
+              setHeartRateAlert,
             );
           }
         }
       } else {
-        const newValue = fingerPresent ? "0 bpm" : "-- bpm";
-        if (updated["heartRate"].current !== newValue) {
-          updated["heartRate"] = {
-            ...prev["heartRate"],
+        const newValue = fingerPresent ? '0 bpm' : '-- bpm';
+        if (updated['heartRate'].current !== newValue) {
+          updated['heartRate'] = {
+            ...prev['heartRate'],
             current: newValue,
           };
           shouldUpdateGauges = true;
@@ -864,11 +917,11 @@ const HealthMonitoringScreen: React.FC = () => {
       // Blood Oxygen
       if (!Number.isNaN(spo2) && spo2 > 0) {
         const newValue = `${spo2}%`;
-        if (updated["Blood Oxygen"].current !== newValue) {
-          updated["Blood Oxygen"] = {
-            ...prev["Blood Oxygen"],
+        if (updated['Blood Oxygen'].current !== newValue) {
+          updated['Blood Oxygen'] = {
+            ...prev['Blood Oxygen'],
             current: newValue,
-            pastWeek: pushToPastWeek(prev["Blood Oxygen"].pastWeek, spo2),
+            pastWeek: pushToPastWeek(prev['Blood Oxygen'].pastWeek, spo2),
           };
           shouldUpdateGauges = true;
 
@@ -882,15 +935,15 @@ const HealthMonitoringScreen: React.FC = () => {
               'spo2',
               isSpo2Abnormal,
               `⚠️ Low SpO2: ${spo2}%`,
-              setSpo2Alert
+              setSpo2Alert,
             );
           }
         }
       } else {
-        const newValue = fingerPresent ? "0%" : "--%";
-        if (updated["Blood Oxygen"].current !== newValue) {
-          updated["Blood Oxygen"] = {
-            ...prev["Blood Oxygen"],
+        const newValue = fingerPresent ? '0%' : '--%';
+        if (updated['Blood Oxygen'].current !== newValue) {
+          updated['Blood Oxygen'] = {
+            ...prev['Blood Oxygen'],
             current: newValue,
           };
           shouldUpdateGauges = true;
@@ -900,11 +953,11 @@ const HealthMonitoringScreen: React.FC = () => {
       // Body Temperature
       if (!Number.isNaN(bt) && bt > 0) {
         const newValue = `${bt.toFixed(1)}°C`;
-        if (updated["Body Temperature"].current !== newValue) {
-          updated["Body Temperature"] = {
-            ...prev["Body Temperature"],
+        if (updated['Body Temperature'].current !== newValue) {
+          updated['Body Temperature'] = {
+            ...prev['Body Temperature'],
             current: newValue,
-            pastWeek: pushToPastWeek(prev["Body Temperature"].pastWeek, bt),
+            pastWeek: pushToPastWeek(prev['Body Temperature'].pastWeek, bt),
           };
           shouldUpdateGauges = true;
 
@@ -917,14 +970,14 @@ const HealthMonitoringScreen: React.FC = () => {
             'temperature',
             isTemperatureAbnormal,
             `⚠️ Abnormal temperature: ${bt.toFixed(1)}°C`,
-            setTemperatureAlert
+            setTemperatureAlert,
           );
         }
       } else {
-        const newValue = "--°C";
-        if (updated["Body Temperature"].current !== newValue) {
-          updated["Body Temperature"] = {
-            ...prev["Body Temperature"],
+        const newValue = '--°C';
+        if (updated['Body Temperature'].current !== newValue) {
+          updated['Body Temperature'] = {
+            ...prev['Body Temperature'],
             current: newValue,
           };
           shouldUpdateGauges = true;
@@ -948,22 +1001,53 @@ const HealthMonitoringScreen: React.FC = () => {
         activityStatus,
         fingerPresent,
         motionState.steps,
-        motionState.calories
+        motionState.calories,
       );
+
+      // Send reading to on-device detector integration which may report anomalies
+      try {
+        if (currentUser?.patientId) {
+          if (!Number.isNaN(hr) && hr > 0) {
+            handleIncomingReading({
+              patientId: currentUser.patientId,
+              metricType: 'heart_rate',
+              value: hr,
+              timestamp: Date.now(),
+            });
+          }
+          if (!Number.isNaN(spo2) && spo2 > 0) {
+            handleIncomingReading({
+              patientId: currentUser.patientId,
+              metricType: 'spo2',
+              value: spo2,
+              timestamp: Date.now(),
+            });
+          }
+        }
+      } catch (err) {
+        console.warn('Detector integration failed:', err);
+      }
     }
   }
 
   // Motion processing
-  const processAcceleration = (magnitude: number, x: number, y: number, z: number) => {
+  const processAcceleration = (
+    magnitude: number,
+    x: number,
+    y: number,
+    z: number,
+  ) => {
     if (!isMounted.current) return;
 
-    safeSetState(setMotionState, (prev) => {
+    safeSetState(setMotionState, prev => {
       if (!isMounted.current) return prev;
 
       const now = Date.now();
       const updated = { ...prev };
 
-      updated.motionIntensity = [...prev.motionIntensity, magnitude].slice(-180);
+      updated.motionIntensity = [...prev.motionIntensity, magnitude].slice(
+        -180,
+      );
 
       // Step detection
       const STEP_THRESHOLD = 1.25;
@@ -980,7 +1064,7 @@ const HealthMonitoringScreen: React.FC = () => {
       const FALL_THRESHOLD = 3.5;
       if (magnitude > FALL_THRESHOLD) {
         updated.fallDetected = true;
-        console.log("⚠️ FALL DETECTED!");
+        console.log('⚠️ FALL DETECTED!');
 
         // Save fall event to database immediately
         if (currentUser?.patientId) {
@@ -991,7 +1075,7 @@ const HealthMonitoringScreen: React.FC = () => {
             unit: 'event',
             finger_detected: true,
             device_id: deviceName || 'ESP32_BLE',
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
           }).catch(err => console.error('Error saving fall:', err));
         }
 
@@ -1012,19 +1096,21 @@ const HealthMonitoringScreen: React.FC = () => {
                     unit: 'event',
                     finger_detected: true,
                     device_id: deviceName || 'ESP32_BLE',
-                    timestamp: new Date().toISOString()
-                  }).catch(err => console.error('Error saving emergency:', err));
+                    timestamp: new Date().toISOString(),
+                  }).catch(err =>
+                    console.error('Error saving emergency:', err),
+                  );
                 }
               },
-              style: 'destructive'
-            }
+              style: 'destructive',
+            },
           ],
-          { cancelable: false }
+          { cancelable: false },
         );
 
         setTimeout(() => {
           if (isMounted.current) {
-            safeSetState(setMotionState, (p) => {
+            safeSetState(setMotionState, p => {
               if (!isMounted.current) return p;
               return { ...p, fallDetected: false };
             });
@@ -1036,11 +1122,12 @@ const HealthMonitoringScreen: React.FC = () => {
       if (prev.motionIntensity.length >= 10) {
         const recent = prev.motionIntensity.slice(-10);
         const mean = recent.reduce((s, v) => s + v, 0) / recent.length;
-        const variance = recent.reduce((s, v) => s + (v - mean) ** 2, 0) / recent.length;
+        const variance =
+          recent.reduce((s, v) => s + (v - mean) ** 2, 0) / recent.length;
         updated.tremorDetected = variance > 0.2 && magnitude < 2.0;
 
         if (updated.tremorDetected && !prev.tremorDetected) {
-          console.log("⚠️ TREMOR DETECTED!");
+          console.log('⚠️ TREMOR DETECTED!');
           if (currentUser?.patientId) {
             addMetric({
               patient_id: currentUser.patientId,
@@ -1049,16 +1136,18 @@ const HealthMonitoringScreen: React.FC = () => {
               unit: 'event',
               finger_detected: true,
               device_id: deviceName || 'ESP32_BLE',
-              timestamp: new Date().toISOString()
+              timestamp: new Date().toISOString(),
             }).catch(err => console.error('Error saving tremor:', err));
           }
         }
       }
 
       // Calories estimate
-      const MET = magnitude > 2.0 ? 8 : magnitude > 1.2 ? 4 : magnitude > 0.5 ? 2 : 1;
+      const MET =
+        magnitude > 2.0 ? 8 : magnitude > 1.2 ? 4 : magnitude > 0.5 ? 2 : 1;
       const WEIGHT_KG = 70;
-      updated.calories = prev.calories + ((MET * 3.5 * WEIGHT_KG) / 200) * (1 / 60);
+      updated.calories =
+        prev.calories + ((MET * 3.5 * WEIGHT_KG) / 200) * (1 / 60);
 
       return updated;
     });
@@ -1097,7 +1186,10 @@ const HealthMonitoringScreen: React.FC = () => {
     } catch (error) {
       console.error('Error connecting to device:', error);
       if (isMounted.current) {
-        Alert.alert('Connection Error', 'Failed to connect to device. Please try again.');
+        Alert.alert(
+          'Connection Error',
+          'Failed to connect to device. Please try again.',
+        );
       }
     }
   };
@@ -1122,10 +1214,38 @@ const HealthMonitoringScreen: React.FC = () => {
       if (isMounted.current) {
         setAccelerationData(null);
         setRealTimeData({
-          "heartRate": { current: "-- bpm", pastWeek: [], anomalyCheck: (d) => d.some((v) => v < 60 || v > 100), unit: "bpm", metric_type: "heart_rate", timestamps: [] },
-          "Blood Oxygen": { current: "--%", pastWeek: [], anomalyCheck: (d) => d.some((v) => v < 95), unit: "%", metric_type: "spo2", timestamps: [] },
-          "Body Temperature": { current: "--°C", pastWeek: [], anomalyCheck: (d) => d.some((v) => v < 36 || v > 38), unit: "°C", metric_type: "temperature", timestamps: [] },
-          "Physical Activity": { current: "Inactive", pastWeek: [], anomalyCheck: (d) => d.some((v) => v < 20), unit: "g", metric_type: "activity", timestamps: [] },
+          heartRate: {
+            current: '-- bpm',
+            pastWeek: [],
+            anomalyCheck: d => d.some(v => v < 60 || v > 100),
+            unit: 'bpm',
+            metric_type: 'heart_rate',
+            timestamps: [],
+          },
+          'Blood Oxygen': {
+            current: '--%',
+            pastWeek: [],
+            anomalyCheck: d => d.some(v => v < 95),
+            unit: '%',
+            metric_type: 'spo2',
+            timestamps: [],
+          },
+          'Body Temperature': {
+            current: '--°C',
+            pastWeek: [],
+            anomalyCheck: d => d.some(v => v < 36 || v > 38),
+            unit: '°C',
+            metric_type: 'temperature',
+            timestamps: [],
+          },
+          'Physical Activity': {
+            current: 'Inactive',
+            pastWeek: [],
+            anomalyCheck: d => d.some(v => v < 20),
+            unit: 'g',
+            metric_type: 'activity',
+            timestamps: [],
+          },
         });
         setMotionState({
           motionIntensity: [],
@@ -1133,14 +1253,14 @@ const HealthMonitoringScreen: React.FC = () => {
           lastPeakTime: 0,
           fallDetected: false,
           tremorDetected: false,
-          calories: 0
+          calories: 0,
         });
         setDataBuffer({
           heartRate: [],
           spo2: [],
           temperature: [],
           activity: [],
-          timestamps: []
+          timestamps: [],
         });
 
         // Reset all alert states
@@ -1162,7 +1282,6 @@ const HealthMonitoringScreen: React.FC = () => {
       } catch (hookError) {
         console.error('BLE disconnect error (ignored):', hookError);
       }
-
     } catch (error) {
       console.error('Unexpected error during disconnect:', error);
     } finally {
@@ -1187,15 +1306,15 @@ const HealthMonitoringScreen: React.FC = () => {
           style: 'cancel',
           onPress: () => {
             console.log('Disconnect cancelled');
-          }
+          },
         },
         {
           text: 'Disconnect',
           style: 'destructive',
-          onPress: handleDisconnect
-        }
+          onPress: handleDisconnect,
+        },
       ],
-      { cancelable: true }
+      { cancelable: true },
     );
   }, []);
 
@@ -1208,17 +1327,31 @@ const HealthMonitoringScreen: React.FC = () => {
 
   if (loadingUser) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <View
+        style={[
+          styles.container,
+          { justifyContent: 'center', alignItems: 'center' },
+        ]}
+      >
         <ActivityIndicator size="large" color="#76c7c0" />
-        <Text style={{ color: '#FFF', marginTop: 10 }}>Loading user data...</Text>
+        <Text style={{ color: '#FFF', marginTop: 10 }}>
+          Loading user data...
+        </Text>
       </View>
     );
   }
 
   if (!currentUser) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: '#FFF', fontSize: 18, marginBottom: 20 }}>No user logged in</Text>
+      <View
+        style={[
+          styles.container,
+          { justifyContent: 'center', alignItems: 'center' },
+        ]}
+      >
+        <Text style={{ color: '#FFF', fontSize: 18, marginBottom: 20 }}>
+          No user logged in
+        </Text>
         <TouchableOpacity
           style={connectionStyles.connectButton}
           onPress={() => navigation.navigate('Login' as never)}
@@ -1235,9 +1368,14 @@ const HealthMonitoringScreen: React.FC = () => {
 
       {/* User Info Bar */}
       <View style={userStyles.container}>
-        <Text style={userStyles.name}>{currentUser.fullname || currentUser.username}</Text>
+        <Text style={userStyles.name}>
+          {currentUser.fullname || currentUser.username}
+        </Text>
         <Text style={userStyles.role}>{currentUser.role}</Text>
-        <TouchableOpacity onPress={refreshData} style={userStyles.refreshButton}>
+        <TouchableOpacity
+          onPress={refreshData}
+          style={userStyles.refreshButton}
+        >
           <Text style={userStyles.refreshText}>↻</Text>
         </TouchableOpacity>
       </View>
@@ -1252,17 +1390,23 @@ const HealthMonitoringScreen: React.FC = () => {
           <View
             style={[
               connectionStyles.statusIndicator,
-              { backgroundColor: connected ? "#4CAF50" : "#f44336" },
+              { backgroundColor: connected ? '#4CAF50' : '#f44336' },
             ]}
           />
           <View style={{ flex: 1 }}>
             <Text style={connectionStyles.statusText}>
               {connected
-                ? `BLE: Connected to ${deviceName ?? "ESP32"}`
-                : "BLE Disconnected"}
+                ? `BLE: Connected to ${deviceName ?? 'ESP32'}`
+                : 'BLE Disconnected'}
             </Text>
             {loadingHistory && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  marginTop: 2,
+                }}
+              >
                 <ActivityIndicator size="small" color="#76c7c0" />
                 <Text style={{ color: '#76c7c0', fontSize: 12, marginLeft: 5 }}>
                   Loading history...
@@ -1270,10 +1414,14 @@ const HealthMonitoringScreen: React.FC = () => {
               </View>
             )}
             {isDisconnecting && (
-              <Text style={connectionStyles.disconnectingText}>Disconnecting...</Text>
+              <Text style={connectionStyles.disconnectingText}>
+                Disconnecting...
+              </Text>
             )}
             {disconnectError && (
-              <Text style={connectionStyles.errorText}>Error: {disconnectError}</Text>
+              <Text style={connectionStyles.errorText}>
+                Error: {disconnectError}
+              </Text>
             )}
 
             {/* Simple alert indicators (auto-hide after 5 seconds) */}
@@ -1296,7 +1444,12 @@ const HealthMonitoringScreen: React.FC = () => {
             {/* Buffer status indicator */}
             {dataBuffer.timestamps.length > 0 && (
               <Text style={{ color: '#76c7c0', fontSize: 10, marginTop: 2 }}>
-                📊 Buffer: {Math.round((new Date().getTime() - dataBuffer.timestamps[0]?.getTime()) / 1000)}s / 120s
+                📊 Buffer:{' '}
+                {Math.round(
+                  (new Date().getTime() - dataBuffer.timestamps[0]?.getTime()) /
+                    1000,
+                )}
+                s / 120s
               </Text>
             )}
           </View>
@@ -1307,17 +1460,20 @@ const HealthMonitoringScreen: React.FC = () => {
               disabled={connecting || scanning || isDisconnecting}
             >
               <Text style={connectionStyles.connectText}>
-                {connecting || scanning ? "Scanning..." : "Connect Device"}
+                {connecting || scanning ? 'Scanning...' : 'Connect Device'}
               </Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={[connectionStyles.disconnectButton, isDisconnecting && connectionStyles.disabledButton]}
+              style={[
+                connectionStyles.disconnectButton,
+                isDisconnecting && connectionStyles.disabledButton,
+              ]}
               onPress={confirmDisconnect}
               disabled={isDisconnecting}
             >
               <Text style={connectionStyles.disconnectText}>
-                {isDisconnecting ? "Disconnecting..." : "Disconnect"}
+                {isDisconnecting ? 'Disconnecting...' : 'Disconnect'}
               </Text>
             </TouchableOpacity>
           )}
@@ -1356,12 +1512,18 @@ const HealthMonitoringScreen: React.FC = () => {
 
         {/* Finger Detection Status */}
         <View style={fingerStyles.container}>
-          <View style={[
-            fingerStyles.indicator,
-            { backgroundColor: currentData?.fingerDetected ? "#4CAF50" : "#f44336" }
-          ]} />
+          <View
+            style={[
+              fingerStyles.indicator,
+              {
+                backgroundColor: currentData?.fingerDetected
+                  ? '#4CAF50'
+                  : '#f44336',
+              },
+            ]}
+          />
           <Text style={fingerStyles.text}>
-            Finger: {currentData?.fingerDetected ? "Detected" : "Not Detected"}
+            Finger: {currentData?.fingerDetected ? 'Detected' : 'Not Detected'}
           </Text>
         </View>
 
@@ -1372,23 +1534,29 @@ const HealthMonitoringScreen: React.FC = () => {
             <View style={accelStyles.row}>
               <View style={accelStyles.axis}>
                 <Text style={accelStyles.axisLabel}>X</Text>
-                <Text style={accelStyles.axisValue}>{accelerationData.x.toFixed(2)}</Text>
+                <Text style={accelStyles.axisValue}>
+                  {accelerationData.x.toFixed(2)}
+                </Text>
               </View>
               <View style={accelStyles.axis}>
                 <Text style={accelStyles.axisLabel}>Y</Text>
-                <Text style={accelStyles.axisValue}>{accelerationData.y.toFixed(2)}</Text>
+                <Text style={accelStyles.axisValue}>
+                  {accelerationData.y.toFixed(2)}
+                </Text>
               </View>
               <View style={accelStyles.axis}>
                 <Text style={accelStyles.axisLabel}>Z</Text>
-                <Text style={accelStyles.axisValue}>{accelerationData.z.toFixed(2)}</Text>
+                <Text style={accelStyles.axisValue}>
+                  {accelerationData.z.toFixed(2)}
+                </Text>
               </View>
               <View style={accelStyles.axis}>
                 <Text style={accelStyles.axisLabel}>Total</Text>
                 <Text style={accelStyles.axisValue}>
                   {Math.sqrt(
                     accelerationData.x * accelerationData.x +
-                    accelerationData.y * accelerationData.y +
-                    accelerationData.z * accelerationData.z
+                      accelerationData.y * accelerationData.y +
+                      accelerationData.z * accelerationData.z,
                   ).toFixed(2)}
                 </Text>
               </View>
@@ -1400,18 +1568,20 @@ const HealthMonitoringScreen: React.FC = () => {
         <View style={cardStyles.card}>
           <Text style={cardStyles.metric}>Physical Activity</Text>
           <Text style={[cardStyles.value, { fontSize: 20 }]}>
-            {realTimeData["Physical Activity"].current}
+            {realTimeData['Physical Activity'].current}
           </Text>
 
           <View style={{ marginTop: 8 }}>
-            <Text style={{ color: "#FFF" }}>Steps: {motionState.steps}</Text>
-            <Text style={{ color: motionState.fallDetected ? "red" : "#FFF" }}>
-              {motionState.fallDetected ? "⚠ Fall detected" : "No fall"}
+            <Text style={{ color: '#FFF' }}>Steps: {motionState.steps}</Text>
+            <Text style={{ color: motionState.fallDetected ? 'red' : '#FFF' }}>
+              {motionState.fallDetected ? '⚠ Fall detected' : 'No fall'}
             </Text>
-            <Text style={{ color: motionState.tremorDetected ? "orange" : "#FFF" }}>
-              {motionState.tremorDetected ? "Tremor detected" : "No tremor"}
+            <Text
+              style={{ color: motionState.tremorDetected ? 'orange' : '#FFF' }}
+            >
+              {motionState.tremorDetected ? 'Tremor detected' : 'No tremor'}
             </Text>
-            <Text style={{ color: "#FFF" }}>
+            <Text style={{ color: '#FFF' }}>
               Calories: {motionState.calories.toFixed(2)} kcal
             </Text>
           </View>
@@ -1419,7 +1589,7 @@ const HealthMonitoringScreen: React.FC = () => {
           {/* Motion chart */}
           {motionState.motionIntensity.length > 0 && (
             <View style={{ marginTop: 12 }}>
-              <Text style={{ fontSize: 12, color: "#FFF", marginBottom: 4 }}>
+              <Text style={{ fontSize: 12, color: '#FFF', marginBottom: 4 }}>
                 Motion Intensity (Last 30 samples)
               </Text>
               <LineChart
@@ -1430,8 +1600,8 @@ const HealthMonitoringScreen: React.FC = () => {
                 width={screenWidth - 40}
                 height={140}
                 chartConfig={{
-                  backgroundGradientFrom: "#1A1F3E",
-                  backgroundGradientTo: "#1A1F3E",
+                  backgroundGradientFrom: '#1A1F3E',
+                  backgroundGradientTo: '#1A1F3E',
                   decimalPlaces: 2,
                   color: () => `rgba(118, 199, 192, 1)`,
                   labelColor: () => `rgba(255,255,255,0.6)`,
@@ -1447,12 +1617,14 @@ const HealthMonitoringScreen: React.FC = () => {
         {/* Health Cards List */}
         <Text style={styles.sectionTitle}>Detailed Metrics</Text>
         <View style={styles.cardContainer}>
-          {Object.keys(realTimeData).map((metric) => (
+          {Object.keys(realTimeData).map(metric => (
             <HealthDataCard
               key={metric}
               metric={metric}
               value={realTimeData[metric as keyof RealTimeHealthMap].current}
-              onPress={() => handleMetricPress(metric as keyof RealTimeHealthMap)}
+              onPress={() =>
+                handleMetricPress(metric as keyof RealTimeHealthMap)
+              }
             />
           ))}
         </View>
@@ -1473,15 +1645,16 @@ const HealthMonitoringScreen: React.FC = () => {
                 <LineChart
                   data={{
                     labels: selectedMetric.pastWeek.map(
-                      (_: number, i: number) => `T-${selectedMetric.pastWeek.length - i}`
+                      (_: number, i: number) =>
+                        `T-${selectedMetric.pastWeek.length - i}`,
                     ),
                     datasets: [{ data: selectedMetric.pastWeek }],
                   }}
                   width={screenWidth * 0.85}
                   height={220}
                   chartConfig={{
-                    backgroundGradientFrom: "#1A1F3E",
-                    backgroundGradientTo: "#1A1F3E",
+                    backgroundGradientFrom: '#1A1F3E',
+                    backgroundGradientTo: '#1A1F3E',
                     color: () => `rgba(118,199,192,1)`,
                   }}
                   bezier
@@ -1489,19 +1662,30 @@ const HealthMonitoringScreen: React.FC = () => {
                 />
               ) : (
                 <Text style={modalStyles.noDataText}>
-                  {connected ? "Waiting for BLE data..." : "Connect ESP32 to view data"}
+                  {connected
+                    ? 'Waiting for BLE data...'
+                    : 'Connect ESP32 to view data'}
                 </Text>
               )}
               <Text style={modalStyles.modalText}>
                 Current Value: {selectedMetric.current}
               </Text>
-              <Text style={[
-                modalStyles.modalText,
-                selectedMetric.anomalyCheck(selectedMetric.pastWeek) && modalStyles.anomalyText,
-              ]}>
-                Anomalies Detected: {selectedMetric.anomalyCheck(selectedMetric.pastWeek) ? "Yes" : "No"}
+              <Text
+                style={[
+                  modalStyles.modalText,
+                  selectedMetric.anomalyCheck(selectedMetric.pastWeek) &&
+                    modalStyles.anomalyText,
+                ]}
+              >
+                Anomalies Detected:{' '}
+                {selectedMetric.anomalyCheck(selectedMetric.pastWeek)
+                  ? 'Yes'
+                  : 'No'}
               </Text>
-              <TouchableOpacity style={modalStyles.closeButton} onPress={closeMetricModal}>
+              <TouchableOpacity
+                style={modalStyles.closeButton}
+                onPress={closeMetricModal}
+              >
                 <Text style={modalStyles.closeButtonText}>Close</Text>
               </TouchableOpacity>
             </View>
@@ -1517,7 +1701,9 @@ const HealthMonitoringScreen: React.FC = () => {
             {scanning && (
               <View style={scannerStyles.loadingRow}>
                 <ActivityIndicator size="small" color="#76c7c0" />
-                <Text style={scannerStyles.loadingText}>Scanning for devices...</Text>
+                <Text style={scannerStyles.loadingText}>
+                  Scanning for devices...
+                </Text>
               </View>
             )}
             {!scanning && devices.length === 0 && (
@@ -1525,15 +1711,19 @@ const HealthMonitoringScreen: React.FC = () => {
                 No devices found. Make sure ESP32 is powered on and in BLE mode.
               </Text>
             )}
-            <ScrollView style={{ maxHeight: 200, alignSelf: "stretch" }}>
-              {devices.map((d) => (
+            <ScrollView style={{ maxHeight: 200, alignSelf: 'stretch' }}>
+              {devices.map(d => (
                 <TouchableOpacity
                   key={d.id}
                   style={scannerStyles.deviceRow}
                   onPress={() => handleDeviceSelect(d)}
                 >
-                  <Text style={scannerStyles.deviceName}>{d.name || 'Unknown Device'}</Text>
-                  <Text style={scannerStyles.deviceId}>{d.id.slice(0, 10)}...</Text>
+                  <Text style={scannerStyles.deviceName}>
+                    {d.name || 'Unknown Device'}
+                  </Text>
+                  <Text style={scannerStyles.deviceId}>
+                    {d.id.slice(0, 10)}...
+                  </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -1544,7 +1734,7 @@ const HealthMonitoringScreen: React.FC = () => {
                 disabled={scanning}
               >
                 <Text style={scannerStyles.refreshText}>
-                  {scanning ? "Scanning..." : "Rescan"}
+                  {scanning ? 'Scanning...' : 'Rescan'}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -1571,15 +1761,15 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
-    fontWeight: "bold",
-    textAlign: "center",
+    fontWeight: 'bold',
+    textAlign: 'center',
     marginBottom: 20,
-    color: "#FFF",
+    color: '#FFF',
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: "600",
-    color: "#FFF",
+    fontWeight: '600',
+    color: '#FFF',
     marginTop: 16,
     marginBottom: 8,
   },
@@ -1632,7 +1822,7 @@ const userStyles = StyleSheet.create({
 
 const cardStyles = StyleSheet.create({
   card: {
-    backgroundColor: "#1A1F3E",
+    backgroundColor: '#1A1F3E',
     padding: 16,
     borderRadius: 12,
     marginVertical: 8,
@@ -1642,21 +1832,21 @@ const cardStyles = StyleSheet.create({
   },
   metric: {
     fontSize: 16,
-    color: "rgba(255, 255, 255, 0.8)",
+    color: 'rgba(255, 255, 255, 0.8)',
     marginBottom: 4,
   },
   value: {
     fontSize: 24,
-    fontWeight: "bold",
-    color: "#FFF",
+    fontWeight: 'bold',
+    color: '#FFF',
   },
 });
 
 const fingerStyles = StyleSheet.create({
   container: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1A1F3E",
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1F3E',
     padding: 12,
     borderRadius: 8,
     marginBottom: 16,
@@ -1672,15 +1862,15 @@ const fingerStyles = StyleSheet.create({
   },
   text: {
     fontSize: 14,
-    color: "#FFF",
+    color: '#FFF',
   },
 });
 
 const connectionStyles = StyleSheet.create({
   statusContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#1A1F3E",
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1A1F3E',
     padding: 12,
     borderRadius: 8,
     marginBottom: 16,
@@ -1696,33 +1886,33 @@ const connectionStyles = StyleSheet.create({
   },
   statusText: {
     fontSize: 14,
-    color: "#FFF",
+    color: '#FFF',
     flex: 1,
   },
   disconnectingText: {
     fontSize: 12,
-    color: "#FFA726",
+    color: '#FFA726',
     marginTop: 2,
   },
   errorText: {
     fontSize: 12,
-    color: "#f44336",
+    color: '#f44336',
     marginTop: 2,
   },
   connectButton: {
-    backgroundColor: "#42A5F5",
+    backgroundColor: '#42A5F5',
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 6,
     marginLeft: 8,
   },
   connectText: {
-    color: "white",
-    fontWeight: "bold",
+    color: 'white',
+    fontWeight: 'bold',
     fontSize: 12,
   },
   disconnectButton: {
-    backgroundColor: "#f44336",
+    backgroundColor: '#f44336',
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 6,
@@ -1732,49 +1922,49 @@ const connectionStyles = StyleSheet.create({
     opacity: 0.5,
   },
   disconnectText: {
-    color: "white",
-    fontWeight: "bold",
+    color: 'white',
+    fontWeight: 'bold',
     fontSize: 12,
   },
 });
 
 const gaugeStyles = StyleSheet.create({
   row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     marginBottom: 16,
   },
   card: {
     flex: 1,
-    backgroundColor: "#1A1F3E",
+    backgroundColor: '#1A1F3E',
     marginHorizontal: 4,
     paddingVertical: 10,
     borderRadius: 12,
-    alignItems: "center",
+    alignItems: 'center',
     elevation: 2,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   title: {
     fontSize: 14,
-    color: "rgba(255, 255, 255, 0.8)",
+    color: 'rgba(255, 255, 255, 0.8)',
     marginBottom: 4,
   },
   value: {
     fontSize: 18,
-    fontWeight: "bold",
+    fontWeight: 'bold',
     marginTop: 4,
-    color: "#FFF",
+    color: '#FFF',
   },
   unit: {
     fontSize: 12,
-    color: "rgba(255, 255, 255, 0.6)",
+    color: 'rgba(255, 255, 255, 0.6)',
   },
 });
 
 const accelStyles = StyleSheet.create({
   container: {
-    backgroundColor: "#1A1F3E",
+    backgroundColor: '#1A1F3E',
     padding: 16,
     borderRadius: 12,
     marginBottom: 16,
@@ -1784,90 +1974,90 @@ const accelStyles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: "bold",
-    color: "#FFF",
+    fontWeight: 'bold',
+    color: '#FFF',
     marginBottom: 12,
   },
   row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   axis: {
-    alignItems: "center",
+    alignItems: 'center',
     flex: 1,
   },
   axisLabel: {
     fontSize: 14,
-    color: "rgba(255, 255, 255, 0.7)",
+    color: 'rgba(255, 255, 255, 0.7)',
     marginBottom: 4,
   },
   axisValue: {
     fontSize: 18,
-    fontWeight: "bold",
-    color: "#FFF",
+    fontWeight: 'bold',
+    color: '#FFF',
   },
 });
 
 const modalStyles = StyleSheet.create({
   modalContainer: {
     flex: 1,
-    justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.8)",
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0,0,0,0.8)',
     padding: 20,
   },
   modalContent: {
-    backgroundColor: "#1A1F3E",
+    backgroundColor: '#1A1F3E',
     padding: 20,
     borderRadius: 12,
-    alignItems: "center",
+    alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
   modalTitle: {
     fontSize: 20,
-    fontWeight: "bold",
+    fontWeight: 'bold',
     marginBottom: 12,
-    color: "#FFF",
+    color: '#FFF',
   },
   modalText: {
     fontSize: 16,
     marginBottom: 8,
-    color: "rgba(255, 255, 255, 0.8)",
+    color: 'rgba(255, 255, 255, 0.8)',
   },
   anomalyText: {
-    color: "#FF6B6B",
-    fontWeight: "bold",
+    color: '#FF6B6B',
+    fontWeight: 'bold',
   },
   noDataText: {
     fontSize: 16,
-    color: "rgba(255, 255, 255, 0.6)",
+    color: 'rgba(255, 255, 255, 0.6)',
     marginVertical: 20,
-    textAlign: "center",
+    textAlign: 'center',
   },
   closeButton: {
-    backgroundColor: "#42A5F5",
+    backgroundColor: '#42A5F5',
     padding: 12,
     borderRadius: 8,
     marginTop: 16,
     minWidth: 100,
-    alignItems: "center",
+    alignItems: 'center',
   },
   closeButtonText: {
-    color: "white",
+    color: 'white',
     fontSize: 16,
-    fontWeight: "bold",
+    fontWeight: 'bold',
   },
 });
 
 const scannerStyles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.8)",
-    justifyContent: "center",
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    justifyContent: 'center',
     padding: 20,
   },
   content: {
-    backgroundColor: "#1A1F3E",
+    backgroundColor: '#1A1F3E',
     borderRadius: 12,
     padding: 16,
     borderWidth: 1,
@@ -1875,64 +2065,64 @@ const scannerStyles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: "bold",
+    fontWeight: 'bold',
     marginBottom: 12,
-    color: "#FFF",
+    color: '#FFF',
   },
   loadingRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: 12,
   },
   loadingText: {
     marginLeft: 8,
     fontSize: 14,
-    color: "rgba(255, 255, 255, 0.6)",
+    color: 'rgba(255, 255, 255, 0.6)',
   },
   noDevicesText: {
     fontSize: 14,
-    color: "rgba(255, 255, 255, 0.6)",
+    color: 'rgba(255, 255, 255, 0.6)',
     marginBottom: 12,
   },
   deviceRow: {
     paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(255, 255, 255, 0.1)",
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
   },
   deviceName: {
     fontSize: 15,
-    fontWeight: "500",
-    color: "#FFF",
+    fontWeight: '500',
+    color: '#FFF',
   },
   deviceId: {
     fontSize: 12,
-    color: "rgba(255, 255, 255, 0.5)",
+    color: 'rgba(255, 255, 255, 0.5)',
   },
   footerRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
     marginTop: 16,
   },
   refreshButton: {
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 6,
-    backgroundColor: "#42A5F5",
+    backgroundColor: '#42A5F5',
     marginRight: 8,
   },
   refreshText: {
-    color: "white",
-    fontWeight: "bold",
+    color: 'white',
+    fontWeight: 'bold',
   },
   closeButton: {
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
   },
   closeText: {
-    color: "#FFF",
-    fontWeight: "bold",
+    color: '#FFF',
+    fontWeight: 'bold',
   },
 });
 

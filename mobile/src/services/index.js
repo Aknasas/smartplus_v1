@@ -1,7 +1,7 @@
 // mobile/src/services/index.js
 
 // CORRECT - import from the api folder
-export { default as apiClient } from './api/client';  // Changed from './client' to './api/client'
+export { default as apiClient, API_BASE_URL } from './api/client';
 
 export * from './api/auth';
 export * from './api/users';
